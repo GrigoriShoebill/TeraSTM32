@@ -10,5 +10,5 @@
 - water_dewater (кнопка/EXTI, АЦП воды, классификация по влажности, светодиоды, sosto)
 - main.c (интеграция)
 
-## Developer 2 — @ник2
+## Developer 2 — @He4ayHo
 - dht (DHT22, DHT_Init_Pin, DHT_Read)
