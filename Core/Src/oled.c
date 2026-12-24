@@ -1,4 +1,5 @@
 #include "oled.h"
+#include <stdarg.h>
 
 volatile int SIZE_TXT = 1;
 
@@ -128,5 +129,92 @@ void OLED_SET_SIZE_TXT(int n) {
 }
 
 void OLED_PRINT(const char *str, ...) {
-    // TODO
+    
+    va_list args;
+    int inp_index[168] = {0};
+    int kol_index = 0;
+    int kol_str = 0;
+    while(str[kol_str]!='\0'){kol_str++;}
+    va_start(args, str);
+    kol_str = 0;
+        
+    while(str[kol_str]!='\0'){
+        if(str[kol_str]>='A' && str[kol_str]<='Z'){
+            inp_index[kol_index] = str[kol_str] - 'A' + 1;kol_index++;
+        }else if(str[kol_str]>='0' && str[kol_str]<='9'){
+            inp_index[kol_index] = str[kol_str] - '0' + 27;kol_index++;
+        }else if(str[kol_str] == '@'){
+            int num = va_arg(args, int);
+            int r = 0;
+                        while(num/PW(10, r)){
+                            r++;
+                        }
+            int wer = 0;
+            while(r){
+                                if(wer==0){
+                                    inp_index[kol_index] = num/PW(10,r-1) + 27;
+                                    wer++;
+                                }else{
+                                    inp_index[kol_index] = (num/PW(10, r-1))%PW(10, wer) + 27;
+                                }
+                                
+                                r--;
+                                kol_index++;
+            }
+        }else if(str[kol_str] == ':'){
+            inp_index[kol_index] = 37;kol_index++;
+        }else if(str[kol_str] == '`'){
+            inp_index[kol_index] = 38;kol_index++;
+        }else if(str[kol_str] == ' '){
+            inp_index[kol_index] = 0;kol_index++;
+        }else if(str[kol_str] == '%'){
+                        inp_index[kol_index] = 39;kol_index++;
+                }else if(str[kol_str] == '^'){
+            int q = (128/(6*SIZE_TXT))-(kol_index%(128/(6*SIZE_TXT)));
+                        if(!((kol_index)%(128/(6*SIZE_TXT)))){
+                            q   = 0;
+                        }
+            for(int i=0;i<q;i++){
+                inp_index[kol_index] = 0;kol_index++;
+            }
+        }
+        kol_str++;
+    }
+    va_end(args);
+        int wer = (128/(6*SIZE_TXT))-(kol_index%(128/(6*SIZE_TXT)));
+        if(!((kol_index+1)%(128/(6*SIZE_TXT)))){
+            kol_index += wer;
+        }
+        
+    // Отрисовка
+    GPIOB->BSRR = (1 << 1); // DC = 1
+        int i=0;
+        int h=0;
+        while(i<=kol_index){
+            if(i%(128/(SIZE_TXT*6))==0 && i!=0){//
+                for(int j=0;j<128-(SIZE_TXT*6*(128/(SIZE_TXT*6)));j++){
+                    while (!(SPI1->SR & (1 << 1)));
+                    SPI1->DR = 0x00;
+                }
+                h++;
+                if(h<SIZE_TXT){
+                    i -=(128/(6*SIZE_TXT));
+                }else{
+                    h=0;
+                }
+            }
+            
+            for(int j=0;j<6;j++){
+                int op = 0;
+                for(int k=0;k<8;k++){
+                    op |= (!(!(font[inp_index[i]][j] & (1<<(k/SIZE_TXT+h*(8/SIZE_TXT)))))) << k;
+                }
+                for(int w=0;w<SIZE_TXT;w++){
+                    while (!(SPI1->SR & (1 << 1))); 
+                    SPI1->DR = op; 
+                }
+            }
+            i++;
+        }
+    while (SPI1->SR & (1 << 7)); 
 }
