@@ -17,7 +17,9 @@
 ## Документация
 - [Схема подключений](docs/Схема.png)
 - [Блок-схема логики](docs/логика.png)
+- [Упрощённая блок-схема](docs/логика_упрощённо.png)
+- [Архитектура модулей](docs/архитектура.png)
 - [Роли и задачи](docs/roles.md)
 
 ## Сборка
-Открыть `MDK-ARM/test.uvprojx` в Keil uVision5 → Build.
+Открыть `MDK-ARM/TeraSTM32.uvprojx` в Keil uVision5 → Build.
