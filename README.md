@@ -7,7 +7,7 @@
 |---|---|---|
 | Maintainer | @GrigoriShoebill | ревью, мерж, скелет, документация |
 | Developer 1 | @Vika-Soloveva | OLED-драйвер, кнопка/EXTI, датчик воды |
-| Developer 2 | @ник2 | DHT22, логика влажности, sosto, интеграция |
+| Developer 2 | @He4ayHo | DHT22 |
 
 ## Структура проекта
 - Core/Inc, Core/Src — исходники
