@@ -61,16 +61,66 @@ int PW(int n, int m){
     return n;
 }
 
-void OLED_INIT(void) {
-    // TODO
+void OLED_INIT(void) { // ИНИЦИАЛИЗАЦИЯ
+    // SPI ((D0 -> A5) & (D1 -> A7)), RES -> B0, DC -> B1, CS -> B10
+
+    // Тактирование
+    RCC->APB2ENR |= (1 << 2) | (1 << 3) | (1 << 12);
+
+    // Пины
+    GPIOA->CRL &= ~(0xF << 20); GPIOA->CRL |= (0xB << 20); // PA5 (SCK)
+    GPIOA->CRL &= ~(0xF << 28); GPIOA->CRL |= (0xB << 28); // PA7 (MOSI)
+    GPIOB->CRL &= ~(0xF << 0);   GPIOB->CRL |= (0x2 << 0); // PB0 (RES)
+    GPIOB->CRL &= ~(0xF << 4);   GPIOB->CRL |= (0x2 << 4); // PB1 (DC)
+    GPIOB->CRH &= ~(0xF << 8);   GPIOB->CRH |= (0x2 << 8); // PB10 (CS)
+
+    // SPI1
+    SPI1->CR1 |= (1 << 2) | (1 << 9) | (1 << 8) | (1 << 6);
+    SPI1->CR1 |= (4 << 3); // Делитель /32
+
+    // Сброс экрана
+    GPIOB->BRR = (1 << 0); // RES
+    for (volatile int i = 0; i < 100000; i++); 
+    GPIOB->BSRR = (1 << 0); 
+    for (volatile int i = 0; i < 500000; i++); 
+
+    // Инициализация
+    GPIOB->BRR = (1 << 10); // CS = 0
+    GPIOB->BRR = (1 << 1);  // DC = 0
+
+    // Отправка команд для включения/настройки
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0xAE; while (SPI1->SR & (1 << 7)); // Display OFF (Выключить дисплей)
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0x8D; while (SPI1->SR & (1 << 7)); 
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0x14; while (SPI1->SR & (1 << 7)); // 0x8D + 0x14 — Charge Pump (Включить внутренний преобразователь)
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0xA1; while (SPI1->SR & (1 << 7)); // 0xA0 — нормальное отображение (колонка 0 слева). 0xA1 — зеркальное (колонка 127 слева).
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0xC8; while (SPI1->SR & (1 << 7)); // 0xC0 — сканирование сверху вниз. 0xC8 — снизу вверх.
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0x20; while (SPI1->SR & (1 << 7));
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0x00; while (SPI1->SR & (1 << 7)); // 0x20 + 0x00 — Memory Addressing Mode (Режим адресации) : 0x00 включает горизонтальный режим
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0xAF; while (SPI1->SR & (1 << 7)); // Display ON (Включить дисплей)
 }
 
-void OLED_CLEAR(void) {
-    // TODO
+void OLED_CLEAR(void) { // ПОЛНАЯ ОЧИСТКА
+    GPIOB->BRR = (1 << 1); // DC = 0;
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0x21; while (SPI1->SR & (1 << 7));
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0x00; while (SPI1->SR & (1 << 7));
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0x7F; while (SPI1->SR & (1 << 7));
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0x22; while (SPI1->SR & (1 << 7));
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0x00; while (SPI1->SR & (1 << 7));
+    while (!(SPI1->SR & (1 << 1))); SPI1->DR = 0x07; while (SPI1->SR & (1 << 7));
+    GPIOB->BSRR = (1 << 1); // DC = 1
+    for(int i=0; i<1024; i++){
+        while (!(SPI1->SR & (1 << 1))); 
+        SPI1->DR = 0x00; 
+    }
+    while (SPI1->SR & (1 << 7));
 }
 
-void OLED_BYE(void) {
-    // TODO
+void OLED_BYE(void) { // ПОЛНАЯ ЗАКРАСКА
+    for(int i=0; i<1024; i++){
+        while (!(SPI1->SR & (1 << 1))); 
+        SPI1->DR = 0xFF;  
+    }
+    while (SPI1->SR & (1 << 7)); 
 }
 
 void OLED_SET_SIZE_TXT(int n) {
